@@ -1,0 +1,20 @@
+{
+    "name": "ProceduralTerrainAAA.Editor",
+    "rootNamespace": "ProceduralTerrainAAA.Editor",
+    "references": [
+        "ProceduralTerrainAAA",
+        "ProceduralTerrainAAA.Engine",
+        "Prefably.Localization"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

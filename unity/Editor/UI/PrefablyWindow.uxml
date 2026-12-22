@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <!-- Squelette du panneau Prefably. Le contenu (lignes, fiches, composeur) est rempli par PrefablyWindow ;
+         tout le style est dans Prefably.uss. Les classes « narrow », « very-narrow », « short » et « horizontal » sont posées
+         sur #pp par le gestionnaire de taille (PrefablyLayout). -->
+    <ui:VisualElement name="pp" class="pp">
+        <ui:VisualElement name="header" class="ph" />
+        <ui:VisualElement name="main" class="main">
+            <ui:VisualElement name="views" class="views">
+                <ui:VisualElement name="view-arrivals" class="view view-list inb" />
+                <ui:ScrollView name="view-selection" class="view view-list scroll" />
+                <ui:ScrollView name="view-detail" class="view scroll" />
+                <ui:ScrollView name="view-pair" class="view pair" />
+            </ui:VisualElement>
+            <ui:VisualElement name="cmp-host" class="cmp-host" />
+        </ui:VisualElement>
+        <ui:VisualElement name="toast-host" class="toast-host" picking-mode="Ignore" />
+        <ui:VisualElement name="overlay" class="ov" />
+        <ui:VisualElement name="sheet" class="sheet" />
+    </ui:VisualElement>
+</ui:UXML>

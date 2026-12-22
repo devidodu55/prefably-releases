@@ -1,0 +1,33 @@
+{
+    "name": "Prefably.Editor.Tests",
+    "rootNamespace": "Prefably.Tests",
+    "references": [
+        "Prefably.Editor",
+        "Prefably.Catalog",
+        "Prefably.Localization",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ASH_TEST_FRAMEWORK"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework",
+            "expression": "1.1.0",
+            "define": "ASH_TEST_FRAMEWORK"
+        }
+    ],
+    "noEngineReferences": false
+}

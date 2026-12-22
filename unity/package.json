@@ -1,0 +1,25 @@
+{
+  "name": "com.prefably.unity",
+  "displayName": "Prefably",
+  "description": "Plugin d'intégration Unity pour Prefably : livraison d'assets, commandes, catalogue préfabriqué, inspection de projet.",
+  "version": "1.7.4",
+  "unity": "2022.3",
+  "unityRelease": "0f1",
+  "dependencies": {
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.ugui": "1.0.0"
+  },
+  "keywords": [
+    "prefably",
+    "delivery",
+    "3d",
+    "asset",
+    "unity"
+  ],
+  "author": {
+    "name": "Prefably",
+    "url": "https://prefably.app"
+  },
+  "samples": []
+}

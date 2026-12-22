@@ -1,0 +1,28 @@
+{
+    "name": "Prefably.Editor",
+    "rootNamespace": "Prefably",
+    "references": [
+        "Prefably.Catalog",
+        "ProceduralTerrainAAA",
+        "ProceduralTerrainAAA.Engine",
+        "ProceduralTerrainAAA.Editor",
+        "Prefably.Localization"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "ASH_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}
