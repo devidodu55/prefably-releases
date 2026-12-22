@@ -336,7 +336,7 @@ namespace Prefably
             }
         }
 
-        public const string PluginVersion = "1.7.4";
+        public const string PluginVersion = "1.7.5";
 
         // Tokens must not travel in clear text except to a local development backend.
         private static bool IsTransportAllowed(string backendUrl)
