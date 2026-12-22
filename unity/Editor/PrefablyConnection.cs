@@ -52,6 +52,8 @@ namespace Prefably
         private static HubConnectionState _state = HubConnectionState.NotPaired;
         private static bool _requestInFlight;
         private static double _nextPollTime;
+        private static double _lastActivityTime; // editor time of the last command / job / user action (PollingSchedule)
+        private static string _lastChannelFailure;
         private static double _backoffSeconds;
         private static double _lastSuccessTime = -1;
         private static string _lastError;
@@ -94,6 +96,21 @@ namespace Prefably
             set => EditorPrefs.SetFloat(PREFS_POLL_INTERVAL, Mathf.Clamp(value, 0.5f, 10f));
         }
 
+        /// <summary>Seconds between two polls right now: 30 with the realtime link open, else the quiet-aware fallback rhythm (shown in the window).</summary>
+        public static double CurrentPollSeconds => HubChannel.IsOpen
+            ? SafetyPollSeconds
+            : PollingSchedule.Interval(PollingInterval, Math.Max(0, EditorApplication.timeSinceStartup - _lastActivityTime));
+
+        /// <summary>The user acts in the Prefably window: a slowed-down fallback poll returns to its normal rhythm at once.</summary>
+        public static void NoteUserActivity()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            _lastActivityTime = now;
+            if (HubChannel.IsOpen || _state != HubConnectionState.Online) return;
+            // Only a long wait is shortened; a retry backoff or the normal rhythm is left alone.
+            _nextPollTime = Math.Min(_nextPollTime, now + PollingInterval);
+        }
+
         public static bool IsOnline => _state == HubConnectionState.Online;
         /// <summary>True while commands arrive over the realtime link (else: HTTP polling only).</summary>
         public static bool RealtimeActive => HubChannel.IsOpen;
@@ -127,6 +144,7 @@ namespace Prefably
             }
             _backoffSeconds = 0;
             _nextPollTime = 0;
+            _lastActivityTime = EditorApplication.timeSinceStartup;
             if (_state != HubConnectionState.Online) SetState(HubConnectionState.Connecting);
         }
 
@@ -210,7 +228,7 @@ namespace Prefably
             _backoffSeconds = 0;
             _lastError = null;
             _lastSuccessTime = EditorApplication.timeSinceStartup;
-            _nextPollTime = EditorApplication.timeSinceStartup + (HubChannel.IsOpen ? SafetyPollSeconds : PollingInterval);
+            _nextPollTime = EditorApplication.timeSinceStartup + CurrentPollSeconds;
             if (previous != HubConnectionState.Online)
             {
                 SetState(HubConnectionState.Online);
@@ -236,6 +254,7 @@ namespace Prefably
             {
                 _channelBackoff = 0;
                 _channelWasOpen = true;
+                _lastChannelFailure = null;
                 // The link carries the commands now: the next poll is only a safety net.
                 _nextPollTime = Math.Max(_nextPollTime, EditorApplication.timeSinceStartup + SafetyPollSeconds);
                 AddLog(Loc.T("connection.successRealtimeLinkActive"));
@@ -244,7 +263,18 @@ namespace Prefably
             if (_state != HubConnectionState.Online) return;
             // Dropped or refused: poll at once (catches up, and reads any explicit token code).
             _nextPollTime = 0;
-            if (!_channelWasOpen) return; // a failed attempt: polling simply goes on
+            if (!_channelWasOpen)
+            {
+                // A failed attempt: polling goes on, but say why (once per distinct reason) so it is visible in the log and the Console.
+                var why = string.IsNullOrEmpty(reason) ? "unknown" : reason;
+                if (why != _lastChannelFailure)
+                {
+                    _lastChannelFailure = why;
+                    AddLog("[WARN] Liaison temps réel impossible, interrogation HTTP utilisée (" + why + ")");
+                    Debug.LogWarning("[Prefably] Realtime link could not open (" + why + "). Falling back to HTTP polling. Server: " + HubChannel.ToChannelUrl(BackendUrl));
+                }
+                return;
+            }
             _channelWasOpen = false;
             AddLog(Loc.T("connection.warnRealtimeLinkLost", reason));
         }
@@ -269,6 +299,7 @@ namespace Prefably
             }
             if (added > 0)
             {
+                _lastActivityTime = EditorApplication.timeSinceStartup; // a command arrived: back to the normal rhythm
                 AddLog(Loc.T("connection.infoCommandSReceived", added, origin));
                 ProcessNext();
             }
@@ -348,6 +379,7 @@ namespace Prefably
 
         private static void Dispatch(UnityCommand command)
         {
+            _lastActivityTime = EditorApplication.timeSinceStartup; // a job step started
             AddLog("[INFO] Commande " + command.type + " [" + ShortId(command.id) + "]");
             HubCommandActivity.Begin(); // what this command causes in the Editor is not reported as an event
             try

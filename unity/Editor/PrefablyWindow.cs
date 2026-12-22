@@ -144,6 +144,11 @@ namespace Prefably
             _built = true;
 
             root.RegisterCallback<GeometryChangedEvent>(OnGeometry);
+            // The user is working here: the fallback poll goes back to its normal rhythm (PollingSchedule).
+            root.RegisterCallback<PointerDownEvent>(_ => PrefablyConnection.NoteUserActivity(), TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerMoveEvent>(_ => PrefablyConnection.NoteUserActivity(), TrickleDown.TrickleDown);
+            root.RegisterCallback<WheelEvent>(_ => PrefablyConnection.NoteUserActivity(), TrickleDown.TrickleDown);
+            root.RegisterCallback<KeyDownEvent>(_ => PrefablyConnection.NoteUserActivity(), TrickleDown.TrickleDown);
             root.schedule.Execute(Tick).Every(1000);
             root.schedule.Execute(TerrainPreviewTick).Every(150);
             ApplyLayout();
@@ -452,7 +457,7 @@ namespace Prefably
             switch (state)
             {
                 case HubConnectionState.Online:
-                    return (PrefablyConnection.RealtimeActive ? Loc.T("winMain.realtimeActive") : Loc.T("conn.polling", PrefablyConnection.PollingInterval.ToString("0.#"))) + " · " + contact;
+                    return (PrefablyConnection.RealtimeActive ? Loc.T("winMain.realtimeActive") : Loc.T("conn.polling", PrefablyConnection.CurrentPollSeconds.ToString("0.#"))) + " · " + contact;
                 case HubConnectionState.Retrying:
                     return Loc.T("conn.retryIn", Mathf.CeilToInt((float)PrefablyConnection.SecondsUntilNextAttempt));
                 case HubConnectionState.Suspended:
