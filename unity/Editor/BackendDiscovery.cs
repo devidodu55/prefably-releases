@@ -7,12 +7,13 @@ using UnityEngine;
 namespace Prefably
 {
     /// <summary>
-    /// Finds the server of the Prefably desktop app (Document 4, ELE-02): it listens
-    /// on 127.0.0.1 on a port chosen at launch and writes its address to
+    /// Finds the server of the Prefably desktop app (Document 4, ELE-02): the app writes its address to
     ///   Windows: %APPDATA%\Prefably\server.json
     ///   macOS:   ~/Library/Application Support/Prefably/server.json
-    /// {"url":"http://127.0.0.1:52341","pid":1234,…}. Only a loopback address of a running
-    /// process is accepted, so the file can never send the installation token elsewhere.
+    /// Distributed app: {"url":"https://app.prefably.app","remote":true,…}. Development app, which runs its own
+    /// server on a port chosen at launch: {"url":"http://127.0.0.1:52341","pid":1234,…}.
+    /// Only the official address (exact match) or a loopback address of a running process is accepted,
+    /// so the file can never send the installation token elsewhere.
     /// </summary>
     public static class BackendDiscovery
     {
@@ -27,6 +28,7 @@ namespace Prefably
         {
             public string url;
             public int pid;
+            public bool remote;
         }
 
         public static string FilePath
@@ -72,7 +74,7 @@ namespace Prefably
                 var info = new FileInfo(path);
                 if (info.Length > 4096) return null;
                 var file = JsonUtility.FromJson<DiscoveryFile>(File.ReadAllText(path));
-                return Validate(file != null ? file.url : null, file != null ? file.pid : 0, isRunning);
+                return file != null ? Validate(file.url, file.pid, isRunning, file.remote) : null;
             }
             catch (Exception)
             {
@@ -80,9 +82,11 @@ namespace Prefably
             }
         }
 
-        public static string Validate(string url, int pid, Func<int, bool> isRunning)
+        public static string Validate(string url, int pid, Func<int, bool> isRunning, bool remote = false)
         {
             if (string.IsNullOrEmpty(url)) return null;
+            // Hosted server: no process to check, but no other remote address is ever trusted.
+            if (remote && string.Equals(url, InstallationTokenProvider.DefaultBackendUrl, StringComparison.Ordinal)) return url;
             var match = LoopbackUrl.Match(url.Trim());
             if (!match.Success) return null;
             int port = int.Parse(match.Groups[1].Value);

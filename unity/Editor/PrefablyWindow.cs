@@ -36,7 +36,7 @@ namespace Prefably
         private Arrival _detail;
         private bool _built;
 
-        private string _backendUrl = "http://localhost:3000";
+        private string _backendUrl = InstallationTokenProvider.DefaultBackendUrl;
         private bool _isPairing;
         private string _pairError;
         private bool _rotating;

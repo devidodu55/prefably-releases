@@ -20,7 +20,8 @@ namespace Prefably
         // Set when the user typed the address: it is then used as is, never replaced by the
         // desktop app's discovered address.
         private const string PREFS_KEY_URL_PINNED = "Prefably.BackendUrlPinned";
-        public const string DefaultBackendUrl = "http://localhost:3000";
+        // The hosted server. A local one (development) is found by BackendDiscovery or set by pasting CODE@address.
+        public const string DefaultBackendUrl = "https://app.prefably.app";
 
         private static bool _secureAvailable;
         private static bool _secureChecked;
@@ -63,13 +64,15 @@ namespace Prefably
 
         /// <summary>
         /// Address typed by the user in the window: kept as is (pinned). An empty value goes back
-        /// to automatic: the desktop app's address when it runs, else the default.
+        /// to automatic: the desktop app's address when it is known, else the default. While connected to a local
+        /// server its address stays stored, so that its token is never sent to the hosted one.
         /// </summary>
         public static void SetBackendUrlManually(string backendUrl)
         {
             if (string.IsNullOrWhiteSpace(backendUrl))
             {
-                EditorPrefs.DeleteKey(PREFS_KEY_URL);
+                if (!HasToken() || !BackendDiscovery.IsLoopback(EditorPrefs.GetString(PREFS_KEY_URL, null)))
+                    EditorPrefs.DeleteKey(PREFS_KEY_URL);
                 EditorPrefs.DeleteKey(PREFS_KEY_URL_PINNED);
                 return;
             }
@@ -83,7 +86,7 @@ namespace Prefably
             string stored = EditorPrefs.GetString(PREFS_KEY_URL, null);
             if (EditorPrefs.GetBool(PREFS_KEY_URL_PINNED, false)) return false;
             if (!string.IsNullOrEmpty(stored) && !BackendDiscovery.IsLoopback(stored)) return false;
-            return BackendDiscovery.TryGetUrl(out _);
+            return BackendDiscovery.TryGetUrl(out var discovered) && GetBackendUrl() == discovered;
         }
 
         /// <summary>
@@ -117,21 +120,31 @@ namespace Prefably
         }
 
         /// <summary>
-        /// The server address. A remote address (or one typed by the user) is used as is. A local
-        /// one (localhost / 127.0.0.1, the default included) gives way to the desktop app's
-        /// address when it runs (Document 4, ELE-02): its port changes between launches and no
-        /// address has to be typed. Else http://localhost:3000.
+        /// The server address. A remote address (or one typed by the user) is used as is. Without one, or
+        /// with a local one (localhost / 127.0.0.1), the desktop app's address is used when it is known
+        /// (Document 4, ELE-02): the port of a local server changes between launches and no address has
+        /// to be typed. Else the hosted server, https://app.prefably.app.
         /// </summary>
         public static string GetBackendUrl()
         {
             string stored = EditorPrefs.GetString(PREFS_KEY_URL, null);
             bool pinned = EditorPrefs.GetBool(PREFS_KEY_URL_PINNED, false);
-            if (!pinned && (string.IsNullOrEmpty(stored) || BackendDiscovery.IsLoopback(stored)) &&
-                BackendDiscovery.TryGetUrl(out var discovered))
+            BackendDiscovery.TryGetUrl(out var discovered);
+            return ResolveBackendUrl(stored, pinned, discovered, HasToken);
+        }
+
+        /// <summary>
+        /// Order of the addresses (pure: testable without the editor): typed by the user, detected, stored, default.
+        /// A token obtained from a local server stays with it: it is never sent to the hosted server.
+        /// </summary>
+        public static string ResolveBackendUrl(string stored, bool pinned, string discovered, Func<bool> hasToken)
+        {
+            bool empty = string.IsNullOrEmpty(stored);
+            if (!pinned && !string.IsNullOrEmpty(discovered) && (empty || BackendDiscovery.IsLoopback(stored)))
             {
-                return discovered;
+                if (empty || BackendDiscovery.IsLoopback(discovered) || !hasToken()) return discovered;
             }
-            return string.IsNullOrEmpty(stored) ? DefaultBackendUrl : stored;
+            return empty ? DefaultBackendUrl : stored;
         }
 
         /// <summary>
